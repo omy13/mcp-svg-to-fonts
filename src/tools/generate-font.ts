@@ -5,6 +5,7 @@ import { generateFont } from '../services/font-generator.js';
 import { findSvgFiles } from '../services/file-handler.js';
 import { getIconNamesFromGlyphs, saveFontOutput } from '../services/font-output.js';
 import { findUnsafeNames, SAFE_NAME_REGEX, SAFE_PREFIX_REGEX } from '../utils/name-utils.js';
+import { checkAllowedPaths } from '../utils/path-guard.js';
 import fs from 'fs-extra';
 import * as path from 'path';
 
@@ -24,6 +25,11 @@ export function registerGenerateFontTool(server: McpServer): void {
     generateFontSchema.shape,
     async ({ directory, fontName = 'IconFont', outputDir = './fonts', formats = ['woff2', 'woff', 'ttf'], cssPrefix = 'icon', generateTypes = true }) => {
       try {
+        const pathError = await checkAllowedPaths({ directory, outputDir });
+        if (pathError) {
+          return { content: [{ type: 'text', text: pathError }] };
+        }
+
         if (!(await fs.pathExists(directory))) {
           return {
             content: [{ type: 'text', text: `❌ Directory ${directory} does not exist` }],

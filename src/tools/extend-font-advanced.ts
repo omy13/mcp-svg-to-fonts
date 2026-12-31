@@ -6,6 +6,7 @@ import { findSvgFiles } from '../services/file-handler.js';
 import { extractGlyphsFromTTF, mapGlyphNamesWithCSS } from '../services/glyph-extractor.js';
 import { saveFontOutput } from '../services/font-output.js';
 import { findUnsafeNames, SAFE_NAME_REGEX, SAFE_PREFIX_REGEX } from '../utils/name-utils.js';
+import { checkAllowedPaths } from '../utils/path-guard.js';
 import fs from 'fs-extra';
 import * as path from 'path';
 
@@ -26,6 +27,11 @@ export function registerExtendFontAdvancedTool(server: McpServer): void {
     extendFontAdvancedSchema.shape,
     async ({ existingFontDir, newSvgDirectory, fontName, outputDir, cssPrefix, generateTypes = true, preserveMetrics = true }) => {
       try {
+        const pathError = await checkAllowedPaths({ existingFontDir, newSvgDirectory, outputDir });
+        if (pathError) {
+          return { content: [{ type: 'text', text: pathError }] };
+        }
+
         if (!(await fs.pathExists(existingFontDir))) {
           return {
             content: [{ type: 'text', text: `❌ Existing font directory ${existingFontDir} does not exist` }],
@@ -61,6 +67,10 @@ export function registerExtendFontAdvancedTool(server: McpServer): void {
 
         const cssPath = path.join(existingFontDir, cssFile);
         const ttfPath = path.join(existingFontDir, ttfFile);
+        const fileError = await checkAllowedPaths({ cssFile: cssPath, ttfFile: ttfPath });
+        if (fileError) {
+          return { content: [{ type: 'text', text: fileError }] };
+        }
 
         if (!fontName) {
           fontName = path.basename(ttfFile, '.ttf');
