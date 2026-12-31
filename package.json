@@ -1,6 +1,6 @@
 {
   "name": "mcp-svg-to-fonts",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "MCP Server para generar fuentes desde archivos SVG",
   "main": "./dist/main.js",
   "bin": {
