@@ -355,6 +355,26 @@ Names are written into file paths, CSS selectors and generated TypeScript, so th
 
 Files with spaces, dots or other characters (e.g. `arrow left.svg`) are rejected with an error listing them. Rename them before generating the font.
 
+### Restricting Allowed Directories (optional)
+
+By default the tools accept any path the server process can access, like any local file tool. To limit them, set `SVG_TO_FONT_ALLOWED_DIRS` to one or more directories (separated by `:` on macOS/Linux, `;` on Windows):
+
+```json
+{
+  "mcpServers": {
+    "mcp-svg-to-fonts": {
+      "command": "npx",
+      "args": ["-y", "mcp-svg-to-fonts"],
+      "env": {
+        "SVG_TO_FONT_ALLOWED_DIRS": "/path/to/my-project"
+      }
+    }
+  }
+}
+```
+
+When set, every input and output path (including the `.css`/`.ttf` files found in `existingFontDir` and the SVGs found by search) must resolve inside one of those directories. `..` segments and symlinks pointing outside are rejected.
+
 ### Font Extension Requirements
 
 - **For `extend-existing-font`**: Requires original SVG files

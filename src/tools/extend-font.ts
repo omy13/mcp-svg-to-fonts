@@ -6,6 +6,7 @@ import { findSvgFiles, parseExistingFont } from '../services/file-handler.js';
 import { getIconNamesFromGlyphs, saveFontOutput } from '../services/font-output.js';
 import { getNextUnicodeValue } from '../utils/unicode-utils.js';
 import { findUnsafeNames, SAFE_NAME_REGEX, SAFE_PREFIX_REGEX } from '../utils/name-utils.js';
+import { checkAllowedPaths } from '../utils/path-guard.js';
 import fs from 'fs-extra';
 import * as path from 'path';
 
@@ -26,6 +27,11 @@ export function registerExtendFontTool(server: McpServer): void {
     extendFontSchema.shape,
     async ({ existingFontDir, originalSvgDirectory, newSvgDirectory, fontName, outputDir, cssPrefix, generateTypes = true }) => {
       try {
+        const pathError = await checkAllowedPaths({ existingFontDir, originalSvgDirectory, newSvgDirectory, outputDir });
+        if (pathError) {
+          return { content: [{ type: 'text', text: pathError }] };
+        }
+
         if (!(await fs.pathExists(existingFontDir))) {
           return {
             content: [{ type: 'text', text: `❌ Existing font directory ${existingFontDir} does not exist` }],
@@ -59,6 +65,10 @@ export function registerExtendFontTool(server: McpServer): void {
         }
 
         const cssPath = path.join(existingFontDir, cssFile);
+        const fileError = await checkAllowedPaths({ cssFile: cssPath });
+        if (fileError) {
+          return { content: [{ type: 'text', text: fileError }] };
+        }
 
         if (!fontName) {
           fontName = path.basename(cssFile, '.css');
