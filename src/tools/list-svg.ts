@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { findSvgFiles } from '../services/file-handler.js';
+import { checkAllowedPaths } from '../utils/path-guard.js';
 import fs from 'fs-extra';
 import * as path from 'path';
 
@@ -11,6 +12,11 @@ const listSvgsSchema = z.object({
 export function registerListSvgsTool(server: McpServer): void {
   server.tool('list-svgs', 'List all SVG files in a directory', listSvgsSchema.shape, async ({ directory }) => {
     try {
+      const pathError = await checkAllowedPaths({ directory });
+      if (pathError) {
+        return { content: [{ type: 'text', text: pathError }] };
+      }
+
       if (!(await fs.pathExists(directory))) {
         return {
           content: [
